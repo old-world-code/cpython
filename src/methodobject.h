@@ -30,7 +30,8 @@ extern typeobject Methodtype;
 
 typedef object *(*method) FPROTO((object *, object *));
 
-extern object *newmethodobject PROTO((char *, method, object *));
+extern object *newmethodobject PROTO((char *, method, object *, char *));
+extern char *getmethodfile PROTO((object *, char **));
 extern method getmethod PROTO((object *));
 extern object *getself PROTO((object *));
 
@@ -39,4 +40,5 @@ struct methodlist {
 	method ml_meth;
 };
 
-extern object *findmethod PROTO((struct methodlist *, object *, char *));
+#define findmethod(ml, op, name) findmethodfile(ml, op, name, __FILE__)
+extern object *findmethodfile PROTO((struct methodlist *, object *, char *, char *));

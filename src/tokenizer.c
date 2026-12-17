@@ -193,39 +193,23 @@ tok_nextc(tok)
 		}
 #ifdef USE_READLINE
 		if (tok->prompt != NULL) {
-			extern char *readline PROTO((char *prompt));
-			static int been_here;
-			if (!been_here) {
-				/* Force rebind of TAB to insert-tab */
-				extern int rl_insert();
-				rl_bind_key('\t', rl_insert);
-				been_here++;
-			}
-			if (tok->buf != NULL)
-				free(tok->buf);
-			tok->buf = readline(tok->prompt);
+			char *line = read_command(tok->prompt, &tok->lineno);
 			(void) intrcheck(); /* Clear pending interrupt */
-			if (tok->nextprompt != NULL)
-				tok->prompt = tok->nextprompt;
-				/* XXX different semantics w/o readline()! */
-			if (tok->buf == NULL) {
+			tok->prompt = tok->nextprompt;
+			if (line == NULL)
 				tok->done = E_EOF;
-			}
 			else {
-				unsigned int n = strlen(tok->buf);
-				if (n > 0)
-					add_history(tok->buf);
-				/* Append the '\n' that readline()
-				   doesn't give us, for the tokenizer... */
-				tok->buf = realloc(tok->buf, n+2);
-				if (tok->buf == NULL)
+				size_t n = strlen(line);
+				char *buf = realloc(line, n+2);
+				if (buf == NULL) {
+					free(line);
 					tok->done = E_NOMEM;
+				}
 				else {
-					tok->end = tok->buf + n;
-					*tok->end++ = '\n';
-					*tok->end = '\0';
-					tok->inp = tok->end;
-					tok->cur = tok->buf;
+					free(tok->buf);
+					strcpy(buf+n, "\n");
+					tok->cur = tok->buf = buf;
+					tok->inp = tok->end = buf+n+1;
 				}
 			}
 		}
@@ -374,7 +358,7 @@ tok_get(tok, p_start, p_end)
 	} while (c == ' ' || c == '\t');
 	
 	/* Set start of current token */
-	*p_start = tok->cur - 1;
+	*p_start = c == EOF ? *p_end : tok->cur - 1;
 	
 	/* Skip comment */
 	if (c == '#') {

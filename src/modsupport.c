@@ -30,8 +30,8 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 
 object *
-initmodule(name, methods)
-	char *name;
+initmodulefile(name, methods, file)
+	char *name, *file;
 	struct methodlist *methods;
 {
 	object *m, *d, *v;
@@ -44,8 +44,7 @@ initmodule(name, methods)
 	d = getmoduledict(m);
 	for (ml = methods; ml->ml_name != NULL; ml++) {
 		sprintf(namebuf, "%s.%s", name, ml->ml_name);
-		v = newmethodobject(strdup(namebuf), ml->ml_meth,
-						(object *)NULL);
+		v = newmethodobject(strdup(namebuf), ml->ml_meth, NULL, file);
 		/* XXX The strdup'ed memory is never freed */
 		if (v == NULL || dictinsert(d, ml->ml_name, v) != 0) {
 			fprintf(stderr, "initializing module: %s\n", name);

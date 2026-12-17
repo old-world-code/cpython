@@ -33,8 +33,7 @@
 # to see if it works at all, and select options later.  You don't have
 # to rebuild all objects when you turn on options; all dependencies
 # are concentrated in the file "config.c" which is rebuilt whenever
-# the Makefile changes.  (Except if you turn on the GNU Readline option
-# you may have to toss out the tokenizer.o object.)
+# the Makefile changes.
 
 
 # Operating System Defines (ALWAYS READ THIS)
@@ -153,26 +152,10 @@ DEFPYTHONPATH ?= .:$(CURDIR)/../lib
 # GNU Readline Option
 # ===================
 #
-# If you have the sources of the GNU Readline library you can have
-# full interactive command line editing and history in Python.
-# The GNU Readline library is distributed with the BASH shell
-# (I only know of version 1.05).  You must build the GNU Readline
-# library and the alloca routine it needs in their own source
-# directories (which are subdirectories of the basg source directory),
-# and plant a pointer to the BASH source directory in this Makefile.
-#
-# Uncomment and edit the following block to use the GNU Readline option.
-# - Edit the definition of BASHDIR to point to the bash source tree.
-# You may have to fix the definition of LIBTERMCAP; leave the LIBALLOCA
-# definition commented if alloca() is in your C library.
+# Set RL_LIBS= for the original plain tokenizer.
 
-#BASHDIR=	../../bash-1.05
-#LIBREADLINE=	$(BASHDIR)/readline/libreadline.a
-#LIBALLOCA=	$(BASHDIR)/alloc-files/alloca.o
-#LIBTERMCAP=	-ltermcap
-#RL_USE =	-DUSE_READLINE
-#RL_LIBS=	$(LIBREADLINE) $(LIBALLOCA) $(LIBTERMCAP)
-#RL_LIBDEPS=	$(LIBREADLINE) $(LIBALLOCA)
+RL_LIBS=	-lreadline
+TOKENIZER=	$(if $(RL_LIBS),rltokenizer,tokenizer)
 
 
 # STDWIN Option
@@ -321,7 +304,7 @@ STANDARD_OBJ=	acceler.o bltinmodule.o ceval.o classobject.o \
 		parsetok.o posixmodule.o regexp.o regexpmodule.o \
 		strdup.o $(STRERROR_OBJ) \
 		stringobject.o $(STRTOL_OBJ) structmember.o \
-		sysmodule.o timemodule.o tokenizer.o traceback.o \
+		sysmodule.o timemodule.o $(TOKENIZER).o traceback.o \
 		tupleobject.o typeobject.o
 
 STANDARD_SRC=	acceler.c bltinmodule.c ceval.c classobject.c \
@@ -335,7 +318,7 @@ STANDARD_SRC=	acceler.c bltinmodule.c ceval.c classobject.c \
 		parsetok.c posixmodule.c regexp.c regexpmodule.c \
 		strdup.c $(STRERROR_SRC) \
 		stringobject.c $(STRTOL_SRC) structmember.c \
-		sysmodule.c timemodule.c tokenizer.c traceback.c \
+		sysmodule.c timemodule.c $(TOKENIZER).c traceback.c \
 		tupleobject.c typeobject.c
 
 CONFIGDEFS=	$(STDW_USE) $(AM_USE) $(AUDIO_USE) $(GL_USE) $(PANEL_USE) \
@@ -344,7 +327,7 @@ CONFIGDEFS=	$(STDW_USE) $(AM_USE) $(AUDIO_USE) $(GL_USE) $(PANEL_USE) \
 CONFIGINCLS=	$(STDW_INCL)
 
 LIBDEPS=	libpython.a $(STDW_LIBDEPS) $(AM_LIBDEPS) \
-		$(GL_LIBDEPS) $(PANEL_LIBDEPS) $(RL_LIBDEPS)
+		$(GL_LIBDEPS) $(PANEL_LIBDEPS)
 
 # NB: the ordering of items in LIBS is significant!
 LIBS=		libpython.a $(STDW_LIBS) $(AM_LIBS) \
@@ -387,8 +370,8 @@ libpython.a:	$(LIBOBJECTS)
 		$(RANLIB) @lib
 		mv @lib $@
 
-python_gen:	$(GENOBJECTS) $(RL_LIBDEPS) Makefile
-		$(CC) $(CFLAGS) $(LDFLAGS) $(GENOBJECTS) $(RL_LIBS) $(LDLIBS) -o $@
+python_gen:	$(GENOBJECTS) Makefile
+		$(CC) $(CFLAGS) $(LDFLAGS) $(GENOBJECTS) $(LDLIBS) -o $@
 
 
 # Utility Targets
@@ -451,7 +434,7 @@ panelmodule.o:	private MODULEFLAGS = $(PANEL_INCL)
 posixmodule.o:	private MODULEFLAGS = $(SYSVDEF) $(NOSYMLINKDEF)
 stdwinmodule.o:	private MODULEFLAGS = $(STDW_INCL)
 timemodule.o:	private MODULEFLAGS = $(SIGTYPEDEF) $(BSDTIMEDEF)
-tokenizer.o:	private MODULEFLAGS = $(RL_USE)
+rltokenizer.o:	private MODULEFLAGS = '-DSRCDIR="$(CURDIR)/"'
 
 %.o:		%.c Makefile
 		$(CC) $(CPPFLAGS) $(MODULEFLAGS) $(CFLAGS) $(LEGACY_CFLAGS) -MMD -MP -c $< -o $@

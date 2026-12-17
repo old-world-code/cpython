@@ -31,25 +31,37 @@ OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 typedef struct {
 	OB_HEAD
 	char *m_name;
+	char *m_file;
 	method m_meth;
 	object *m_self;
 } methodobject;
 
 object *
-newmethodobject(name, meth, self)
+newmethodobject(name, meth, self, file)
 	char *name; /* static string */
 	method meth;
 	object *self;
+	char *file;
 {
 	methodobject *op = NEWOBJ(methodobject, &Methodtype);
 	if (op != NULL) {
 		op->m_name = name;
+		op->m_file = file;
 		op->m_meth = meth;
 		if (self != NULL)
 			INCREF(self);
 		op->m_self = self;
 	}
 	return (object *)op;
+}
+
+char *
+getmethodfile(object *op, char **name)
+{
+	methodobject *m = (methodobject *)op;
+	char *dot = strrchr(m->m_name, '.');
+	*name = dot ? dot+1 : m->m_name;
+	return m->m_file;
 }
 
 method
@@ -133,14 +145,14 @@ typeobject Methodtype = {
    Usually called from an object's getattr method. */
 
 object *
-findmethod(ml, op, name)
+findmethodfile(ml, op, name, file)
 	struct methodlist *ml;
 	object *op;
-	char *name;
+	char *name, *file;
 {
 	for (; ml->ml_name != NULL; ml++) {
 		if (strcmp(name, ml->ml_name) == 0)
-			return newmethodobject(ml->ml_name, ml->ml_meth, op);
+			return newmethodobject(ml->ml_name, ml->ml_meth, op, file);
 	}
 	err_setstr(NameError, name);
 	return NULL;
